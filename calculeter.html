@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modern Calculator</title>
+  <style>
+    :root {
+      --bg-primary: #0f0f23;
+      --bg-secondary: #1a1a2e;
+      --accent: #00d4ff;
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0a0;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      --border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: var(--text-primary);
+    }
+
+    .calculator {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: var(--border);
+      width: 320px;
+    }
+
+    .display {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 12px;
+      padding: 20px 15px;
+      margin-bottom: 20px;
+      text-align: right;
+      min-height: 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .history {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+      opacity: 0.8;
+    }
+
+    .output {
+      font-size: 32px;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+    }
+
+    button {
+      height: 60px;
+      border: none;
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      backdrop-filter: blur(5px);
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .operator {
+      background: linear-gradient(135deg, var(--accent), #00aaff);
+      color: #000;
+    }
+
+    .equal {
+      grid-column: span 2;
+      background: linear-gradient(135deg, var(--accent), #00aaff);
+      color: #000;
+    }
+
+    .action {
+      background: rgba(255, 0, 0, 0.2);
+      color: #ff6b6b;
+    }
+
+    @media (max-width: 400px) {
+      .calculator {
+        width: 90vw;
+        padding: 15px;
+      }
+      .output {
+        font-size: 28px;
+      }
+      button {
+        height: 50px;
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="history" id="history">0</div>
+      <div class="output" id="output">0</div>
+    </div>
+    <div class="buttons">
+      <button class="action" data-action="clear">C</button>
+      <button class="action" data-action="backspace">⌫</button>
+      <button class="action" data-action="percent">%</button>
+      <button class="operator" data-value="/">÷</button>
+      
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button class="operator" data-value="*">×</button>
+      
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button class="operator" data-value="-">-</button>
+      
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="operator" data-value="+">+</button>
+      
+      <button data-value="0" style="grid-column: span 2;">0</button>
+      <button data-value=".">.</button>
+      <button class="equal" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    class Calculator {
+      constructor() {
+        this.outputEl = document.getElementById('output');
+        this.historyEl = document.getElementById('history');
+        this.buttons = document.querySelectorAll('button');
+        this.expression = '';
+        this.history = '';
+        this.init();
+      }
+
+      init() {
+        this.buttons.forEach(button => {
+          button.addEventListener('click', () => this.handleClick(button));
+        });
+        document.addEventListener('keydown', (e) => this.handleKey(e));
+        this.updateDisplay();
+      }
+
+      handleClick(button) {
+        const value = button.dataset.value;
+        const action = button.dataset.action;
+        if (value !== undefined) {
+          this.appendValue(value);
+        } else if (action !== undefined) {
+          this.handleAction(action);
+        }
+        this.updateDisplay();
+      }
+
+      appendValue(value) {
+        // Prevent multiple decimals in current number
+        if (value === '.' && this.expression.endsWith('.')) return;
+        this.expression += value;
+      }
+
+      handleAction(action) {
+        switch (action) {
+          case 'clear':
+            this.expression = '';
+            this.history = '';
+            break;
+          case 'backspace':
+            this.expression = this.expression.slice(0, -1);
+            break;
+          case 'percent':
+            this.expression = this.applyPercent(this.expression);
+            break;
+          case 'equals':
+            this.history = this.expression;
+            this.expression = this.evaluate(this.expression).toString();
+            break;
+        }
+      }
+
+      applyPercent(expr) {
+        const lastNumberMatch = expr.match(/(\d+(?:\.\d+)?)$/);
+        if (lastNumberMatch) {
+          const lastNumber = parseFloat(lastNumberMatch[1]);
+          const percent = lastNumber / 100;
+          return expr.replace(lastNumberMatch[0], percent.toString());
+        }
+        return expr;
+      }
+
+      evaluate(expr) {
+        try {
+          // Replace symbols
+          expr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+          // Simple validation
+          if (!/^[0-9+\-*/.() ]+$/.test(expr)) throw new Error('Invalid');
+          return Function('"use strict"; return (' + expr + ')')();
+        } catch {
+          this.expression = 'Error';
+          setTimeout(() => { this.expression = ''; }, 1500);
+          return 0;
+        }
+      }
+
+      handleKey(e) {
+        if (e.key >= '0' && e.key <= '9' || e.key === '.') {
+          this.appendValue(e.key);
+        } else if (['+', '-', '*', '/'].includes(e.key)) {
+          this.appendValue(e.key === '*' ? '*' : e.key === '/' ? '/' : e.key);
+        } else if (e.key === 'Enter' || e.key === '=') {
+          this.handleAction('equals');
+        } else if (e.key === 'Backspace') {
+          this.handleAction('backspace');
+        } else if (e.key === 'Escape') {
+          this.handleAction('clear');
+        } else if (e.key === '%') {
+          this.handleAction('percent');
+        }
+        this.updateDisplay();
+      }
+
+      updateDisplay() {
+        this.outputEl.textContent = this.expression || '0';
+        this.historyEl.textContent = this.history || '';
+      }
+    }
+
+    new Calculator();
+  </script>
+</body>
+</html>
